@@ -1,0 +1,32 @@
+const express = require("express");
+const cors = require("cors");
+const morgan = require("morgan");
+
+const healthRoutes = require("./routes/health.routes");
+
+function createApp() {
+  const app = express();
+
+  app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173", credentials: true }));
+  app.use(express.json());
+  app.use(morgan("dev"));
+
+  app.use("/api/health", healthRoutes);
+
+
+  app.use((req, res) => {
+    res.status(404).json({ message: "Route not found" });
+  });
+
+  // Centralized error handler - keep last
+  app.use((err, req, res, next) => {
+    console.error(err.stack);
+    res.status(err.status || 500).json({
+      message: err.message || "Something went wrong",
+    });
+  });
+
+  return app;
+}
+
+module.exports = createApp;

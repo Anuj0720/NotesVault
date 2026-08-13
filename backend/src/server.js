@@ -1,12 +1,18 @@
-const express = require("express");
+require("dotenv").config();
 
-const app = express();
-const PORT = 5000;
+const createApp = require("./app");
+const connectDB = require("./config/db");
 
-app.get("/", (req, res) => {
-  res.send("NoteVault API is running");
-});
+const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+async function start() {
+  await connectDB();
+
+  const app = createApp();
+
+  app.listen(PORT, () => {
+    console.log(`NoteVault API running on http://localhost:${PORT}`);
+  });
+}
+
+start();
