@@ -38,4 +38,26 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { protect, requireAdmin };
+/**
+ * Attaches req.user if a valid token is present, but never blocks
+ * the request. Used for public routes that personalize output
+ * when the caller happens to be logged in (e.g. subject list).
+ */
+async function optionalAuth(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.split(" ")[1] : null;
+
+    if (!token) return next();
+
+    const decoded = verifyToken(token);
+    const user = await User.findById(decoded.userId).select("-passwordHash");
+    if (user) req.user = user;
+
+    next();
+  } catch (err) {
+    next(); // invalid/expired token on an optional route -> just proceed unauthenticated
+  }
+}
+
+module.exports = { protect, requireAdmin, optionalAuth };

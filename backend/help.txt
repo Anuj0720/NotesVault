@@ -1,0 +1,18 @@
+curl -X POST http://localhost:5001/api/subjects/6a83fc75d2eceaa96eabe283/notes \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YTdkZDNlZWY4NzkzOTI0YjUyZWFhMjgiLCJpYXQiOjE3ODY2MzExNTAsImV4cCI6MTc4NzIzNTk1MH0.vBWS-28ttmclAkPkK7JBxDHgwF10SEv7I0t4HkdIeKY" \
+  -F "files=@/public/01.Basics.pdf" 
+6a83fc75d2eceaa96eabe283 - sub-id
+admin_token - eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YTdkZDNlZWY4NzkzOTI0YjUyZWFhMjgiLCJpYXQiOjE3ODY2MzExNTAsImV4cCI6MTc4NzIzNTk1MH0.vBWS-28ttmclAkPkK7JBxDHgwF10SEv7I0t4HkdIeKY
+
+
+
+list the subjects - curl http://localhost:5001/api/subjects -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YTdkZDNlZWY4NzkzOTI0YjUyZWFhMjgiLCJpYXQiOjE3ODY2MzExNTAsImV4cCI6MTc4NzIzNTk1MH0.vBWS-28ttmclAkPkK7JBxDHgwF10SEv7I0t4HkdIeKY"
+
+to see the pdf -
+curl http://localhost:5001/api/notes/6a83fc75d2eceaa96eabe283/view -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YTdkZDNlZWY4NzkzOTI0YjUyZWFhMjgiLCJpYXQiOjE3ODY2MzExNTAsImV4cCI6MTc4NzIzNTk1MH0.vBWS-28ttmclAkPkK7JBxDHgwF10SEv7I0t4HkdIeKY" --output test.pdf
+
+Notes_ID - 6a83fc75d2eceaa96eabe283
+
+6a83fe83d2eceaa96eabe284
+
+curl http://localhost:5001/api/notes/6a83fe83d2eceaa96eabe284/view -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YTdkZDNlZWY4NzkzOTI0YjUyZWFhMjgiLCJpYXQiOjE3ODY2MzExNTAsImV4cCI6MTc4NzIzNTk1MH0.vBWS-28ttmclAkPkK7JBxDHgwF10SEv7I0t4HkdIeKY" --output test.pdf

@@ -13,6 +13,11 @@ function createApp() {
 
   app.use("/api/health", healthRoutes);
   app.use("/api/auth", require("./routes/auth.routes"));
+  app.use("/api/subjects", require("./routes/subject.routes"));
+  app.use("/api", require("./routes/note.routes"));
+
+  // Day 4+ routes will be mounted here:
+  // app.use("/api/admin/requests", require("./routes/accessRequest.routes"));
 
   app.use((req, res) => {
     res.status(404).json({ message: "Route not found" });
