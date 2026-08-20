@@ -1,5 +1,74 @@
 const AccessRequest = require("../models/AccessRequest");
 const Subject = require("../models/Subject");
+const User = require("../models/User");
+
+// Admin: dashboard stats
+async function getAdminStats(req, res, next) {
+  try {
+    const [pendingRequests, totalUsers, totalSubjects] = await Promise.all([
+      AccessRequest.countDocuments({ status: "pending" }),
+      User.countDocuments({ isAdmin: false }),
+      Subject.countDocuments(),
+    ]);
+
+    res.json({ pendingRequests, totalUsers, totalSubjects });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: list requests, optionally filtered by status (defaults to pending)
+async function listAllRequests(req, res, next) {
+  try {
+    const status = req.query.status || "pending";
+    const filter = status === "all" ? {} : { status };
+
+    const requests = await AccessRequest.find(filter)
+      .populate("user", "name email")
+      .populate("subject", "name")
+      .sort({ createdAt: -1 });
+
+    res.json({ requests });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: approve a request
+async function approveRequest(req, res, next) {
+  try {
+    const request = await AccessRequest.findByIdAndUpdate(
+      req.params.requestId,
+      { status: "approved", decidedAt: new Date() },
+      { new: true }
+    )
+      .populate("user", "name email")
+      .populate("subject", "name");
+
+    if (!request) return res.status(404).json({ message: "Request not found" });
+    res.json({ request });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: reject a request
+async function rejectRequest(req, res, next) {
+  try {
+    const request = await AccessRequest.findByIdAndUpdate(
+      req.params.requestId,
+      { status: "rejected", decidedAt: new Date() },
+      { new: true }
+    )
+      .populate("user", "name email")
+      .populate("subject", "name");
+
+    if (!request) return res.status(404).json({ message: "Request not found" });
+    res.json({ request });
+  } catch (err) {
+    next(err);
+  }
+}
 
 // Logged-in user: view their own request history
 async function getMyRequests(req, res, next) {
@@ -42,4 +111,11 @@ async function requestAccess(req, res, next) {
   }
 }
 
-module.exports = { requestAccess, getMyRequests };
+module.exports = {
+  requestAccess,
+  getMyRequests,
+  getAdminStats,
+  listAllRequests,
+  approveRequest,
+  rejectRequest,
+};

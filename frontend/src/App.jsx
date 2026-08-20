@@ -10,6 +10,9 @@ import SubjectDetailPage from "./pages/SubjectDetailPage";
 import MyRequestsPage from "./pages/MyRequestsPage";
 import PdfViewerPage from "./pages/PdfViewerPage";
 import ComingSoonPage from "./pages/ComingSoonPage";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminRequestsPage from "./pages/admin/AdminRequestsPage";
+import AdminUploadPage from "./pages/admin/AdminUploadPage";
 
 export default function App() {
   return (
@@ -40,12 +43,37 @@ export default function App() {
               }
             />
 
-            {/* Built in Day 7-8 */}
             <Route
               path="/admin"
               element={
                 <ProtectedRoute adminOnly>
-                  <ComingSoonPage title="Admin dashboard" />
+                  <AdminDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/requests"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminRequestsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/upload"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminUploadPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Built in Day 8 */}
+            <Route
+              path="/admin/subjects"
+              element={
+                <ProtectedRoute adminOnly>
+                  <ComingSoonPage title="Admin subjects" />
                 </ProtectedRoute>
               }
             />
