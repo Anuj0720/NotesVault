@@ -8,7 +8,8 @@ const User = require("../models/User");
 async function protect(req, res, next) {
   try {
     const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.split(" ")[1] : null;
+    const headerToken = header.startsWith("Bearer ") ? header.split(" ")[1] : null;
+    const token = headerToken || req.query.token || null;
 
     if (!token) {
       return res.status(401).json({ message: "Not authenticated" });

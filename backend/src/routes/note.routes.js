@@ -7,10 +7,14 @@ const {
   deleteNote,
   viewNote,
   downloadNote,
+  getNoteMeta,
 } = require("../controllers/note.controller");
 const { protect, requireAdmin } = require("../middleware/auth.middleware");
+const { getMyRequests } = require("../controllers/accessRequest.controller");
 
 const router = express.Router();
+
+router.get("/my-requests", protect, getMyRequests);
 
 // Nested under a subject
 router.post(
@@ -24,6 +28,7 @@ router.get("/subjects/:subjectId/notes", protect, listNotesForSubject);
 router.put("/subjects/:subjectId/notes/reorder", protect, requireAdmin, reorderNotes);
 
 // Top-level note actions
+router.get("/notes/:noteId", protect, getNoteMeta);
 router.get("/notes/:noteId/view", protect, viewNote);
 router.get("/notes/:noteId/download", protect, downloadNote);
 router.delete("/notes/:noteId", protect, requireAdmin, deleteNote);

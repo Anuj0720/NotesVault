@@ -146,6 +146,40 @@ async function downloadNote(req, res, next) {
   }
 }
 
+// Requires access: metadata for the viewer (filename, subject, next/prev in sequence)
+async function getNoteMeta(req, res, next) {
+  try {
+    const note = await Note.findById(req.params.noteId).populate("subject", "name");
+    if (!note) return res.status(404).json({ message: "Note not found" });
+
+    const hasAccess = await userHasAccess(req.user._id, req.user.isAdmin, note.subject._id);
+    if (!hasAccess) {
+      return res.status(403).json({ message: "You don't have access to this note" });
+    }
+
+    const siblings = await Note.find({ subject: note.subject._id })
+      .sort({ orderIndex: 1 })
+      .select("filename orderIndex");
+
+    const currentIndex = siblings.findIndex((n) => String(n._id) === String(note._id));
+    const next = siblings[currentIndex + 1] || null;
+    const prev = siblings[currentIndex - 1] || null;
+
+    res.json({
+      note: {
+        _id: note._id,
+        filename: note.filename,
+        subject: note.subject,
+      },
+      position: { index: currentIndex + 1, total: siblings.length },
+      next,
+      prev,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   uploadNotes,
   listNotesForSubject,
@@ -153,4 +187,5 @@ module.exports = {
   deleteNote,
   viewNote,
   downloadNote,
+  getNoteMeta,
 };

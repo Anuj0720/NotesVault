@@ -11,6 +11,12 @@ function createApp() {
   app.use(express.json());
   app.use(morgan("dev"));
 
+  // Prevent the browser from ever serving stale API JSON from its HTTP cache
+  app.use("/api", (req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
   app.use("/api/health", healthRoutes);
   app.use("/api/auth", require("./routes/auth.routes"));
   app.use("/api/subjects", require("./routes/subject.routes"));
