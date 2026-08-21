@@ -13,6 +13,8 @@ import ComingSoonPage from "./pages/ComingSoonPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminRequestsPage from "./pages/admin/AdminRequestsPage";
 import AdminUploadPage from "./pages/admin/AdminUploadPage";
+import AdminSubjectsPage from "./pages/admin/AdminSubjectsPage";
+import AdminSubjectDetailPage from "./pages/admin/AdminSubjectDetailPage";
 
 export default function App() {
   return (
@@ -68,12 +70,19 @@ export default function App() {
               }
             />
 
-            {/* Built in Day 8 */}
             <Route
               path="/admin/subjects"
               element={
                 <ProtectedRoute adminOnly>
-                  <ComingSoonPage title="Admin subjects" />
+                  <AdminSubjectsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/subjects/:id"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminSubjectDetailPage />
                 </ProtectedRoute>
               }
             />

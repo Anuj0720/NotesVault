@@ -2,6 +2,90 @@ const Subject = require("../models/Subject");
 const Note = require("../models/Note");
 const AccessRequest = require("../models/AccessRequest");
 
+// Admin: list subjects with note count + approved user count
+async function listAdminSubjects(req, res, next) {
+  try {
+    const subjects = await Subject.find().sort({ name: 1 }).lean();
+
+    const [noteCounts, approvedCounts] = await Promise.all([
+      Note.aggregate([{ $group: { _id: "$subject", count: { $sum: 1 } } }]),
+      AccessRequest.aggregate([
+        { $match: { status: "approved" } },
+        { $group: { _id: "$subject", count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const noteMap = new Map(noteCounts.map((n) => [String(n._id), n.count]));
+    const approvedMap = new Map(approvedCounts.map((a) => [String(a._id), a.count]));
+
+    const result = subjects.map((s) => ({
+      id: s._id,
+      name: s.name,
+      description: s.description,
+      icon: s.icon,
+      noteCount: noteMap.get(String(s._id)) || 0,
+      approvedUserCount: approvedMap.get(String(s._id)) || 0,
+    }));
+
+    res.json({ subjects: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: single subject with its notes (in order) and approved users
+async function getAdminSubjectDetail(req, res, next) {
+  try {
+    const { subjectId } = req.params;
+
+    const subject = await Subject.findById(subjectId);
+    if (!subject) return res.status(404).json({ message: "Subject not found" });
+
+    const notes = await Note.find({ subject: subjectId })
+      .sort({ orderIndex: 1 })
+      .select("-filePath");
+
+    const approvedRequests = await AccessRequest.find({
+      subject: subjectId,
+      status: "approved",
+    }).populate("user", "name email");
+
+    res.json({
+      subject: { id: subject._id, name: subject.name, description: subject.description },
+      notes,
+      approvedUsers: approvedRequests.map((r) => ({
+        requestId: r._id,
+        userId: r.user._id,
+        name: r.user.name,
+        email: r.user.email,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: revoke a user's approved access to a subject
+async function revokeAccess(req, res, next) {
+  try {
+    const { subjectId, userId } = req.params;
+
+    const request = await AccessRequest.findOneAndUpdate(
+      { subject: subjectId, user: userId, status: "approved" },
+      { status: "rejected", decidedAt: new Date() },
+      { new: true }
+    );
+
+    if (!request) {
+      return res.status(404).json({ message: "No approved access found for this user" });
+    }
+
+    res.json({ message: "Access revoked" });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Public: list all subjects, with the requesting user's access status attached
 async function listSubjects(req, res, next) {
   try {
@@ -17,6 +101,15 @@ async function listSubjects(req, res, next) {
       statusMap = new Map(requests.map((r) => [String(r.subject), r.status]));
     }
 
+    let approvedCountMap = new Map();
+    if (req.user?.isAdmin) {
+      const approvedCounts = await AccessRequest.aggregate([
+        { $match: { status: "approved" } },
+        { $group: { _id: "$subject", count: { $sum: 1 } } },
+      ]);
+      approvedCountMap = new Map(approvedCounts.map((c) => [String(c._id), c.count]));
+    }
+
     const result = subjects.map((s) => ({
       id: s._id,
       name: s.name,
@@ -26,6 +119,9 @@ async function listSubjects(req, res, next) {
       status: req.user?.isAdmin
         ? "approved"
         : statusMap.get(String(s._id)) || "locked",
+      ...(req.user?.isAdmin && {
+        approvedUserCount: approvedCountMap.get(String(s._id)) || 0,
+      }),
     }));
 
     res.json({ subjects: result });
@@ -90,4 +186,12 @@ async function deleteSubject(req, res, next) {
   }
 }
 
-module.exports = { listSubjects, createSubject, updateSubject, deleteSubject };
+module.exports = {
+  listSubjects,
+  createSubject,
+  updateSubject,
+  deleteSubject,
+  listAdminSubjects,
+  getAdminSubjectDetail,
+  revokeAccess,
+};

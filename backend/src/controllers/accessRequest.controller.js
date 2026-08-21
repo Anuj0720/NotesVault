@@ -111,6 +111,31 @@ async function requestAccess(req, res, next) {
   }
 }
 
+// Admin: list approved users for one subject, for the manage-notes page
+async function getApprovedUsersForSubject(req, res, next) {
+  try {
+    const requests = await AccessRequest.find({
+      subject: req.params.subjectId,
+      status: "approved",
+    }).populate("user", "name email");
+
+    res.json({ approvedUsers: requests.map((r) => ({ requestId: r._id, user: r.user })) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Admin: revoke a user's approved access (deletes the request; they can request again later)
+async function revokeAccess(req, res, next) {
+  try {
+    const request = await AccessRequest.findByIdAndDelete(req.params.requestId);
+    if (!request) return res.status(404).json({ message: "Request not found" });
+    res.json({ message: "Access revoked" });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   requestAccess,
   getMyRequests,
@@ -118,4 +143,6 @@ module.exports = {
   listAllRequests,
   approveRequest,
   rejectRequest,
+  getApprovedUsersForSubject,
+  revokeAccess,
 };
