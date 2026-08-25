@@ -1,6 +1,9 @@
 const Subject = require("../models/Subject");
 const Note = require("../models/Note");
 const AccessRequest = require("../models/AccessRequest");
+const { ACCESS_REQUEST_COOLDOWN_HOURS } = require("../config/constants");
+
+const COOLDOWN_MS = ACCESS_REQUEST_COOLDOWN_HOURS * 60 * 60 * 1000;
 
 // Admin: list subjects with note count + approved user count
 async function listAdminSubjects(req, res, next) {
@@ -96,9 +99,21 @@ async function listSubjects(req, res, next) {
     const countMap = new Map(noteCounts.map((n) => [String(n._id), n.count]));
 
     let statusMap = new Map();
+    let retryAtMap = new Map();
+
     if (req.user) {
       const requests = await AccessRequest.find({ user: req.user._id }).lean();
       statusMap = new Map(requests.map((r) => [String(r.subject), r.status]));
+
+      requests
+        .filter((r) => r.status === "rejected")
+        .forEach((r) => {
+          const decidedAt = r.decidedAt || r.updatedAt;
+          const retryAt = new Date(
+            new Date(decidedAt).getTime() + COOLDOWN_MS
+          );
+          retryAtMap.set(String(r.subject), retryAt);
+        });
     }
 
     let approvedCountMap = new Map();
@@ -119,6 +134,9 @@ async function listSubjects(req, res, next) {
       status: req.user?.isAdmin
         ? "approved"
         : statusMap.get(String(s._id)) || "locked",
+      ...(retryAtMap.has(String(s._id)) && {
+        retryAt: retryAtMap.get(String(s._id)),
+      }),
       ...(req.user?.isAdmin && {
         approvedUserCount: approvedCountMap.get(String(s._id)) || 0,
       }),

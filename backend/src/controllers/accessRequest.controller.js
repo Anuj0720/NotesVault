@@ -1,6 +1,9 @@
 const AccessRequest = require("../models/AccessRequest");
 const Subject = require("../models/Subject");
 const User = require("../models/User");
+const { ACCESS_REQUEST_COOLDOWN_HOURS } = require("../config/constants");
+
+const COOLDOWN_MS = ACCESS_REQUEST_COOLDOWN_HOURS * 60 * 60 * 1000;
 
 // Admin: dashboard stats
 async function getAdminStats(req, res, next) {
@@ -93,19 +96,44 @@ async function requestAccess(req, res, next) {
       subject: subjectId,
     });
 
-    if (existing) {
-      return res.status(409).json({
-        message: `You already have a ${existing.status} request for this subject`,
+    if (!existing) {
+      const request = await AccessRequest.create({
+        user: req.user._id,
+        subject: subjectId,
+        status: "pending",
+        requestedAt: new Date(),
+      });
+      return res.status(201).json({ request });
+    }
+
+    if (existing.status === "pending") {
+      return res.status(409).json({ message: "You already have a pending request for this subject" });
+    }
+
+    if (existing.status === "approved") {
+      return res.status(409).json({ message: "You already have access to this subject" });
+    }
+
+    // status === "rejected" - check cooldown before allowing a re-request
+    const decidedAt = existing.decidedAt || existing.updatedAt;
+    const elapsedMs = Date.now() - new Date(decidedAt).getTime();
+
+    if (elapsedMs < COOLDOWN_MS) {
+      const retryAt = new Date(new Date(decidedAt).getTime() + COOLDOWN_MS);
+      const hoursLeft = Math.ceil((COOLDOWN_MS - elapsedMs) / (60 * 60 * 1000));
+      return res.status(429).json({
+        message: `Your last request was rejected. You can request again in ${hoursLeft} hour(s).`,
+        retryAt,
       });
     }
 
-    const request = await AccessRequest.create({
-      user: req.user._id,
-      subject: subjectId,
-      status: "pending",
-    });
+    // Cooldown has passed - reuse the same record, reset it to pending
+    existing.status = "pending";
+    existing.decidedAt = null;
+    existing.requestedAt = new Date();
+    await existing.save();
 
-    res.status(201).json({ request });
+    res.status(200).json({ request: existing });
   } catch (err) {
     next(err);
   }

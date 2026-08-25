@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import Navbar from "../components/shared/Navbar";
 import SearchBar from "../components/home/SearchBar";
 import SubjectCard from "../components/home/SubjectCard";
+import HeroScene from "../components/home/HeroScene";
 import { useSubjects } from "../hooks/useSubjects";
 
 export default function HomePage() {
@@ -19,21 +20,24 @@ export default function HomePage() {
       <Navbar />
 
       <section className="bg-surface">
-        <div className="mx-auto max-w-5xl px-8 py-16">
-          <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-ink">
-            All your notes,
-            <br />
-            in order
-          </h1>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
-            Request access to a subject, get approved, and read or download
-            the full sequence — always in the order it was meant to be
-            studied.
-          </p>
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
+          <div className="text-center sm:max-w-md sm:text-left">
+            <h1 className="text-[28px] font-semibold leading-[1.15] tracking-tight text-ink sm:text-[34px]">
+              All your notes,
+              <br />
+              in order
+            </h1>
+            <p className="mt-4 text-[14px] leading-relaxed text-muted sm:text-[15px]">
+              Request access to a subject, get approved, and read or download
+              the full sequence — always in the order it was meant to be
+              studied.
+            </p>
+          </div>
+          <HeroScene />
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-8 py-10">
+      <section className="mx-auto max-w-5xl px-6 py-10 sm:px-8">
         <div className="max-w-xl">
           <SearchBar value={query} onChange={setQuery} />
         </div>

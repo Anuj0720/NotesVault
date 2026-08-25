@@ -21,6 +21,10 @@ const accessRequestSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    requestedAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
   { timestamps: true }
 );

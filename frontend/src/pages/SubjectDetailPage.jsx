@@ -5,45 +5,65 @@ import NoteRow from "../components/subject/NoteRow";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
+function formatRetryAt(retryAt) {
+  const date = new Date(retryAt);
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return sameDay ? `today at ${time}` : `${date.toLocaleDateString()} at ${time}`;
+}
+
 export default function SubjectDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
 
   const [subject, setSubject] = useState(null);
   const [notes, setNotes] = useState([]);
-  const [accessState, setAccessState] = useState("loading"); // loading | locked | pending | approved | error
+  const [accessState, setAccessState] = useState("loading"); // loading | locked | pending | approved | rejected | error
+  const [retryAt, setRetryAt] = useState(null);
   const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
+
+  async function load() {
+    try {
+      const { subjects } = await api.get("/subjects");
+      const found = subjects.find((s) => s.id === id);
+      setSubject(found || null);
+
+      if (!found) return setAccessState("error");
+
+      setRetryAt(found.retryAt || null);
+
+      if (found.status === "approved") {
+        const { notes } = await api.get(`/subjects/${id}/notes`);
+        setNotes(notes);
+        setAccessState("approved");
+      } else {
+        setAccessState(found.status); // pending | locked | rejected
+      }
+    } catch {
+      setAccessState("error");
+    }
+  }
 
   useEffect(() => {
-    async function load() {
-      try {
-        const { subjects } = await api.get("/subjects");
-        const found = subjects.find((s) => s.id === id);
-        setSubject(found || null);
-
-        if (!found) return setAccessState("error");
-
-        if (found.status === "approved") {
-          const { notes } = await api.get(`/subjects/${id}/notes`);
-          setNotes(notes);
-          setAccessState("approved");
-        } else {
-          setAccessState(found.status); // pending | locked | rejected
-        }
-      } catch {
-        setAccessState("error");
-      }
-    }
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  const cooldownActive = retryAt && new Date(retryAt) > new Date();
 
   async function handleRequestAccess() {
     setRequesting(true);
+    setRequestError("");
     try {
       await api.post(`/subjects/${id}/request-access`);
-      setAccessState("pending");
+      await load();
     } catch (err) {
-      alert(err.message);
+      setRequestError(err.message);
+      // If the backend still says we're in cooldown (race condition edge
+      // case), re-fetch so the countdown reflects the real server state.
+      await load();
     } finally {
       setRequesting(false);
     }
@@ -102,6 +122,9 @@ export default function SubjectDetailPage() {
               >
                 {requesting ? "Requesting…" : "Request access"}
               </button>
+              {requestError && (
+                <p className="mt-2 text-[12px] text-status-rejected">{requestError}</p>
+              )}
             </div>
           )}
 
@@ -118,6 +141,24 @@ export default function SubjectDetailPage() {
               <p className="text-[14px] font-medium text-status-rejected">
                 Your request was not approved.
               </p>
+
+              {cooldownActive ? (
+                <p className="mt-2 text-[13px] text-status-rejected/80">
+                  You can request access again {formatRetryAt(retryAt)}.
+                </p>
+              ) : (
+                <button
+                  onClick={handleRequestAccess}
+                  disabled={requesting}
+                  className="mt-3 rounded-lg bg-brand-blue px-4 py-2 text-[13px] font-medium text-white disabled:opacity-60"
+                >
+                  {requesting ? "Requesting…" : "Request access again"}
+                </button>
+              )}
+
+              {requestError && (
+                <p className="mt-2 text-[12px] text-status-rejected">{requestError}</p>
+              )}
             </div>
           )}
 

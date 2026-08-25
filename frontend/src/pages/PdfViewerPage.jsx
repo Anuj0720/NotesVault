@@ -108,18 +108,22 @@ export default function PdfViewerPage() {
             onLoadError={(err) => setError(err.message)}
             loading={<p className="p-10 text-[13px] text-muted">Loading PDF…</p>}
           >
-            <Page pageNumber={pageNumber} height={window.innerHeight - 180} />
+            {window.innerWidth < 640 ? (
+              <Page pageNumber={pageNumber} width={window.innerWidth - 32} />
+            ) : (
+              <Page pageNumber={pageNumber} height={Math.min(window.innerHeight - 180, 900)} />
+            )}
           </Document>
         </div>
       </main>
 
-      <footer className="flex shrink-0 items-center justify-center gap-4 border-t border-line bg-white px-6 py-3">
+      <footer className="flex shrink-0 flex-wrap items-center justify-center gap-3 border-t border-line bg-white px-4 py-3 sm:gap-4 sm:px-6">
         <button
           onClick={goPrev}
           disabled={pageNumber <= 1}
           className="flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-[13px] disabled:opacity-40"
         >
-          <ChevronLeft size={14} /> Prev
+          <ChevronLeft size={14} /> <span className="hidden sm:inline">Prev</span>
         </button>
         <span className="text-[13px] text-muted">
           Page {pageNumber} of {numPages || "…"}
@@ -135,9 +139,9 @@ export default function PdfViewerPage() {
         {meta?.next && (
           <Link
             to={`/notes/${meta.next._id}/view`}
-            className="ml-6 rounded-lg bg-brand-blue px-3 py-1.5 text-[13px] font-medium text-white"
+            className="ml-0 max-w-[160px] truncate rounded-lg bg-brand-blue px-3 py-1.5 text-[13px] font-medium text-white sm:ml-6 sm:max-w-none"
           >
-            Next note: {meta.next.filename} &rarr;
+            Next: {meta.next.filename} &rarr;
           </Link>
         )}
       </footer>

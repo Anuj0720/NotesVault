@@ -70,7 +70,7 @@ export default function MyRequestsPage() {
                       {req.subject?.name || "Deleted subject"}
                     </td>
                     <td className="px-4 py-3 text-muted">
-                      {new Date(req.createdAt).toLocaleDateString()}
+                      {new Date(req.requestedAt || req.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3">
                       <Badge status={req.status === "approved" ? "approved" : req.status === "rejected" ? "rejected" : "pending"} />
@@ -87,8 +87,13 @@ export default function MyRequestsPage() {
                       {req.status === "pending" && (
                         <span className="text-muted">Awaiting approval</span>
                       )}
-                      {req.status === "rejected" && (
-                        <span className="text-muted">&mdash;</span>
+                      {req.status === "rejected" && req.subject && (
+                        <Link
+                          to={`/subject/${req.subject._id}`}
+                          className="font-medium text-brand-blue hover:underline"
+                        >
+                          View status &rarr;
+                        </Link>
                       )}
                     </td>
                   </tr>
