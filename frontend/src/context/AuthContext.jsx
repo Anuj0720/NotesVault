@@ -39,13 +39,52 @@ export function AuthProvider({ children }) {
     return user;
   }
 
+  async function loginWithGoogle(idToken) {
+    const { token, user } = await api.post("/auth/google", { idToken });
+    api.setToken(token);
+    setUser(user);
+    return user;
+  }
+
+  async function updateProfile(fields) {
+    const { user } = await api.put("/auth/me", fields);
+    setUser(user);
+    return user;
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    const { user } = await api.put("/auth/me/password", { currentPassword, newPassword });
+    setUser(user);
+    return user;
+  }
+
+  async function uploadAvatar(file) {
+    const formData = new FormData();
+    formData.append("avatar", file);
+    const { user } = await api.post("/auth/me/avatar", formData, { isFormData: true });
+    setUser(user);
+    return user;
+  }
+
   function logout() {
     api.clearToken();
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        loginWithGoogle,
+        updateProfile,
+        changePassword,
+        uploadAvatar,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
